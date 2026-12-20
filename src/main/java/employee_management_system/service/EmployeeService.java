@@ -1,6 +1,7 @@
 package employee_management_system.service;
 
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import employee_management_system.dto.request.CreateEmployeeRequest;
@@ -123,7 +124,11 @@ public class EmployeeService {
         return employeeRepository.save(existingEmployee);
     }
 
-    /** Returns direct reports for a manager; 404 if that employee id does not exist. */
+    /**
+     * Returns direct reports for a manager; 404 if that employee id does not exist.
+     * EMPLOYEE may only query their own id; ADMIN and HR may query any manager.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN','HR') or #reportsRequest.managerId == principal.employeeId")
     public PageResponse<ReportsResponse> employeeReports(ReportsRequest reportsRequest) {
         Long managerId = reportsRequest.getManagerId();
         if (!employeeRepository.existsById(managerId)) {
@@ -140,6 +145,8 @@ public class EmployeeService {
         return PageResponse.from(employees.map(employeeMapper::toReportsResponse));
     }
 
+    /** EMPLOYEE may only read their own projects; ADMIN and HR may read any employee. */
+    @PreAuthorize("hasAnyRole('ADMIN','HR') or #id == principal.employeeId")
     public PageResponse<ProjectResponse> employeeProjects(Long id, SearchedPageQuery pageQuery) {
         if (!employeeRepository.existsById(id)) {
             throw new ApiException(StatusCode.RESOURCE_NOT_FOUND, "Employee not found");

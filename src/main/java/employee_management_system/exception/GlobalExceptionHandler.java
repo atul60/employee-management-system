@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -40,6 +41,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleMalformedRequest(HttpMessageNotReadableException ex) {
         StatusCode statusCode = StatusCode.MALFORMED_REQUEST;
+        ErrorResponse body = ErrorResponse.of(statusCode);
+        return ResponseEntity.status(statusCode.getHttpStatus()).body(body);
+    }
+
+    /** Method security (@PreAuthorize) denies with AccessDeniedException; map it to 403, not 500. */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErrorResponse> handleAccessDenied(AccessDeniedException ex) {
+        StatusCode statusCode = StatusCode.ACCESS_DENIED;
         ErrorResponse body = ErrorResponse.of(statusCode);
         return ResponseEntity.status(statusCode.getHttpStatus()).body(body);
     }
